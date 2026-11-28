@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>月供簿 · 房贷计算所</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="bank-head">
+  <div class="gold-line"></div>
+  <div class="head-inner">
+    <h1>月供簿</h1>
+    <p class="sub">MORTGAGE&nbsp;DESK&nbsp;No.28&nbsp;&nbsp;·&nbsp;&nbsp;等额本息 / 等额本金 / 提前还款&nbsp;·&nbsp;全部本地精算</p>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="on" data-t="calc">计算器</button>
+  <button data-t="detail">还款明细</button>
+  <button data-t="prepay">提前还款</button>
+</nav>
+
+<main>
+
+  <!-- ═══ 计算器 ═══ -->
+  <section class="view" id="v-calc">
+    <div class="calc-grid">
+      <div class="card form-card">
+        <h2>贷款要素</h2>
+        <div class="row"><span class="lab">类型</span>
+          <label><input type="radio" name="loanType" value="biz" checked> 商业贷款</label>
+          <label><input type="radio" name="loanType" value="fund"> 公积金</label>
+          <label><input type="radio" name="loanType" value="mix"> 组合贷</label></div>
+        <div class="row" id="bizRow"><span class="lab">商贷额</span>
+          <input type="number" id="bizAmt" value="100" min="1" step="any"><span class="unit">万元</span></div>
+        <div class="row" id="bizRateRow"><span class="lab">商贷利率</span>
+          <input type="number" id="bizRate" value="3.6" min="0.1" step="0.01"><span class="unit">% 年</span>
+          <span class="hint" id="rateHint">现行 LPR 附近</span></div>
+        <div class="row" id="fundRow" hidden><span class="lab">公积金额</span>
+          <input type="number" id="fundAmt" value="60" min="0" step="any"><span class="unit">万元</span></div>
+        <div class="row" id="fundRateRow" hidden><span class="lab">公积金利率</span>
+          <input type="number" id="fundRate" value="2.85" min="0.1" step="0.01"><span class="unit">% 年</span>
+          <span class="hint">首套 5 年以上</span></div>
+        <div class="row"><span class="lab">期限</span>
+          <input type="number" id="years" value="30" min="1" max="50"><span class="unit">年</span>
+          <span class="hint">可选 1–50 年</span></div>
+        <div class="row"><span class="lab">方式</span>
+          <label><input type="radio" name="payType" value="benxi" checked> 等额本息</label>
+          <label><input type="radio" name="payType" value="benjin"> 等额本金</label></div>
+        <button class="btn" id="doCalc">开始精算</button>
+      </div>
+
+      <div class="card result-card">
+        <h2>精算结果</h2>
+        <div class="kpi-wall">
+          <div class="kpi"><i>月供</i><b id="kMonthly">—</b><span id="kMonthlySub">元 / 月</span></div>
+          <div class="kpi"><i>总利息</i><b id="kInterest">—</b><span id="kInterestSub">元</span></div>
+          <div class="kpi"><i>总还款</i><b id="kTotal">—</b><span id="kTotalSub">元</span></div>
+          <div class="kpi"><i>利息占比</i><b id="kRatio">—</b><span>利息 / 总还款</span></div>
+        </div>
+        <p class="mono-note" id="calcNote"></p>
+      </div>
+
+      <div class="card chart-card">
+        <h2>剩余本金曲线</h2>
+        <canvas id="balChart" width="640" height="240"></canvas>
+        <div class="legend">
+          <span><i class="sw gold"></i>剩余本金</span>
+          <span><i class="sw blue"></i>已还本金</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ 还款明细 ═══ -->
+  <section class="view" id="v-detail" hidden>
+    <div class="card">
+      <h2>逐年还款明细 <span class="h2-sub" id="detailSub"></span></h2>
+      <table class="ledger">
+        <thead><tr>
+          <th>期数</th><th>月供（元）</th><th>本金（元）</th><th>利息（元）</th><th>剩余本金（元）</th>
+        </tr></thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+      <p class="tip">点年份行展开逐月明细。当前精算结果与「计算器」页签联动。</p>
+    </div>
+  </section>
+
+  <!-- ═══ 提前还款 ═══ -->
+  <section class="view" id="v-prepay" hidden>
+    <div class="calc-grid">
+      <div class="card form-card">
+        <h2>提前还款方案</h2>
+        <p class="mono-note">基于计算器当前方案模拟。</p>
+        <div class="row"><span class="lab">已还期数</span>
+          <input type="number" id="ppAfter" value="36" min="1"><span class="unit">个月</span></div>
+        <div class="row"><span class="lab">提前还款</span>
+          <input type="number" id="ppAmt" value="20" min="0" step="any"><span class="unit">万元</span></div>
+        <div class="row"><span class="lab">处理后</span>
+          <label><input type="radio" name="ppMode" value="term" checked> 缩短年限</label>
+          <label><input type="radio" name="ppMode" value="pay"> 减少月供</label></div>
+        <button class="btn" id="doPrepay">模拟对比</button>
+      </div>
+      <div class="card result-card">
+        <h2>对比结论</h2>
+        <table class="cmp">
+          <thead><tr><th></th><th>不提前还</th><th>提前还款后</th><th class="gain">省出</th></tr></thead>
+          <tbody id="cmpBody"></tbody>
+        </table>
+        <p class="mono-note" id="ppNote"></p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="rail">
+  <span id="stScheme">商贷 100 万 · 30 年 · 等额本息</span>
+  <span class="st-dots"></span>
+  <span id="stVer">月供簿 · 本地精算</span>
+</footer>
+
+<div id="errSink" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
